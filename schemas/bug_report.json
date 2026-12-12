@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GhostQA Bug Report",
+  "description": "Shared bug report JSON contract produced by the AI pipeline (Member 1), consumed by the GitHub Auto-PR Bridge (Member 2) and GhostQA Dashboard (Member 3).",
+  "type": "object",
+  "required": [
+    "id",
+    "title",
+    "steps",
+    "error",
+    "file_path",
+    "markdown_summary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique bug identifier used in branch name ghostqa/fix-<id>.",
+      "examples": ["cart-negative-total-001"]
+    },
+    "title": {
+      "type": "string",
+      "description": "Short bug title used in PR title [GhostQA] <title>.",
+      "examples": ["Prevent negative cart total when stacking SAVE1000 coupon"]
+    },
+    "steps": {
+      "type": "array",
+      "description": "Ordered list of reproduction steps observed by the browser agent.",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "examples": [
+        [
+          "Open the demo store at http://localhost:3000",
+          "Click Add to Cart on T-shirt (Rs 500)",
+          "Enter coupon code SAVE1000 and click Apply Coupon twice",
+          "Observe cart total becomes negative (-500 or -1500)",
+          "Click Checkout and observe HTTP 500 error"
+        ]
+      ]
+    },
+    "error": {
+      "type": "string",
+      "description": "Error message or HTTP failure captured during reproduction.",
+      "examples": ["HTTP 500: Cannot charge negative amount"]
+    },
+    "file_path": {
+      "type": "string",
+      "description": "Repository-relative path to the source file where the bug lives.",
+      "examples": ["demo-app/src/controllers/cartController.js"]
+    },
+    "markdown_summary": {
+      "type": "string",
+      "description": "Markdown summary and root-cause explanation included in the PR body."
+    }
+  }
+}
