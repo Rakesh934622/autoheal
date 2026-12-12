@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GhostQA Demo Store</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f6f9;
+      color: #1f2937;
+      padding: 32px 16px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.75rem;
+    }
+    .badge {
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 680px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+    }
+    .product-box {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 16px;
+      background: #f9fafb;
+    }
+    .product-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .product-price {
+      font-size: 1rem;
+      color: #4b5563;
+      margin-bottom: 14px;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+    .btn-primary {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-secondary {
+      background: #111827;
+      color: #ffffff;
+    }
+    .btn-secondary:hover { background: #374151; }
+    .btn-ghost {
+      background: #e5e7eb;
+      color: #374151;
+    }
+    .btn-ghost:hover { background: #d1d5db; }
+    .coupon-row {
+      display: flex;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 8px 0;
+      font-size: 0.95rem;
+    }
+    .summary-total {
+      border-top: 1px solid #e5e7eb;
+      padding-top: 12px;
+      margin-top: 12px;
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    .total-negative {
+      color: #dc2626;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .actions .btn-primary { flex: 1; }
+    .status-banner {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      display: none;
+    }
+    .status-banner.error {
+      display: block;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+    }
+    .status-banner.success {
+      display: block;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+    }
+    .muted {
+      color: #6b7280;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>GhostQA Demo Store</h1>
+      <span class="badge">Target App</span>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Products</h2>
+        <div class="product-box">
+          <div class="product-title">T-shirt</div>
+          <div class="product-price">Rs 500</div>
+          <button id="add-to-cart-btn" class="btn-primary" type="button">Add to Cart</button>
+        </div>
+        <p class="muted" style="margin-top: 14px;">
+          Promo hint: Use coupon code <code>SAVE1000</code> at checkout.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Your Cart</h2>
+        <div id="cart-items" class="muted">Cart is empty.</div>
+
+        <div class="coupon-row">
+          <input
+            id="coupon-input"
+            type="text"
+            placeholder="Coupon code (e.g. SAVE1000)"
+            aria-label="Coupon code"
+          />
+          <button id="apply-coupon-btn" class="btn-secondary" type="button">Apply</button>
+        </div>
+
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span id="cart-subtotal">Rs 0</span>
+        </div>
+        <div class="summary-row">
+          <span>Coupons</span>
+          <span id="cart-coupons">None</span>
+        </div>
+        <div class="summary-row">
+          <span>Discount</span>
+          <span id="cart-discount">Rs 0</span>
+        </div>
+        <div class="summary-row summary-total">
+          <span>Total</span>
+          <span id="cart-total">Rs 0</span>
+        </div>
+
+        <div class="actions">
+          <button id="checkout-btn" class="btn-primary" type="button">Checkout</button>
+          <button id="reset-cart-btn" class="btn-ghost" type="button">Reset</button>
+        </div>
+
+        <div id="status-banner" class="status-banner" role="alert"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const cartItemsEl = document.getElementById("cart-items");
+    const subtotalEl = document.getElementById("cart-subtotal");
+    const couponsEl = document.getElementById("cart-coupons");
+    const discountEl = document.getElementById("cart-discount");
+    const totalEl = document.getElementById("cart-total");
+    const couponInput = document.getElementById("coupon-input");
+    const bannerEl = document.getElementById("status-banner");
+
+    function showBanner(type, message) {
+      bannerEl.className = `status-banner ${type}`;
+      bannerEl.textContent = message;
+    }
+
+    function clearBanner() {
+      bannerEl.className = "status-banner";
+      bannerEl.textContent = "";
+    }
+
+    function renderCart(data) {
+      if (!data.items || data.items.length === 0) {
+        cartItemsEl.textContent = "Cart is empty.";
+      } else {
+        cartItemsEl.innerHTML = data.items
+          .map((item) => `<div>${item.name} × ${item.quantity} — Rs ${item.price * item.quantity}</div>`)
+          .join("");
+      }
+
+      subtotalEl.textContent = `Rs ${data.subtotal}`;
+      couponsEl.textContent = data.coupons.length ? data.coupons.join(", ") : "None";
+      discountEl.textContent = `Rs ${data.discountAmount}`;
+      totalEl.textContent = `Rs ${data.finalTotal}`;
+      totalEl.classList.toggle("total-negative", data.finalTotal < 0);
+    }
+
+    async function loadCart() {
+      const res = await fetch("/api/cart");
+      const data = await res.json();
+      renderCart(data);
+    }
+
+    document.getElementById("add-to-cart-btn").addEventListener("click", async () => {
+      clearBanner();
+      const res = await fetch("/api/cart/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: "tshirt", quantity: 1 }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showBanner("error", data.error || "Failed to add item");
+      renderCart(data);
+    });
+
+    document.getElementById("apply-coupon-btn").addEventListener("click", async () => {
+      clearBanner();
+      const code = couponInput.value.trim();
+      const res = await fetch("/api/cart/coupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showBanner("error", data.error || "Invalid coupon");
+      renderCart(data);
+    });
+
+    document.getElementById("checkout-btn").addEventListener("click", async () => {
+      clearBanner();
+      const res = await fetch("/api/cart/checkout", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        showBanner("error", `HTTP ${res.status}: ${data.error || "Checkout failed"}`);
+        return;
+      }
+      showBanner("success", `${data.message} (${data.order.orderId}, charged Rs ${data.order.chargedAmount})`);
+      await loadCart();
+    });
+
+    document.getElementById("reset-cart-btn").addEventListener("click", async () => {
+      clearBanner();
+      couponInput.value = "";
+      const res = await fetch("/api/cart/reset", { method: "POST" });
+      const data = await res.json();
+      renderCart(data);
+    });
+
+    loadCart();
+  </script>
+</body>
+</html>

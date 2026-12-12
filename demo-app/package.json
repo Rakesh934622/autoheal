@@ -1,0 +1,12 @@
+{
+  "name": "ghostqa-demo-store",
+  "version": "1.0.0",
+  "description": "Demo e-commerce store app with a planted negative cart total bug for GhostQA",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
