@@ -1,0 +1,5 @@
+PyGithub
+playwright
+flask
+python-dotenv
+pytest
