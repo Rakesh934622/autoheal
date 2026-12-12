@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GhostQA Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1>GhostQA Dashboard</h1>
+        <p class="subtitle">Autonomous bug discovery, root-cause analysis, patch generation, and GitHub Auto-PR</p>
+      </div>
+      <span id="run-badge" class="badge badge-idle">Idle</span>
+    </header>
+
+    <section class="card">
+      <h2>Target Configuration</h2>
+      <form id="run-form" class="run-form">
+        <div class="field">
+          <label for="app-url">App URL</label>
+          <input
+            id="app-url"
+            name="app_url"
+            type="url"
+            value="{{ default_app_url }}"
+            placeholder="http://localhost:3000"
+            required
+          />
+        </div>
+        <div class="field">
+          <label for="repo">GitHub Repository</label>
+          <input
+            id="repo"
+            name="repo"
+            type="text"
+            value="{{ default_repo }}"
+            placeholder="owner/repo"
+            required
+          />
+        </div>
+        <div class="form-footer">
+          <label class="checkbox-label">
+            <input id="simulate-toggle" type="checkbox" />
+            <span>Demo Simulation Mode (when AI pipeline is offline)</span>
+          </label>
+          <button id="start-run-btn" type="submit" class="btn-primary">Start Run</button>
+        </div>
+      </form>
+      <div id="error-banner" class="error-banner hidden" role="alert"></div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Pipeline Steps</h2>
+        <ol id="step-list" class="step-list">
+          <li class="step-item" data-step="testing">
+            <span class="step-dot"></span>
+            <div class="step-body">
+              <div class="step-title">Testing</div>
+              <div class="step-detail">Waiting to start</div>
+            </div>
+            <span class="step-state">pending</span>
+          </li>
+          <li class="step-item" data-step="root_cause">
+            <span class="step-dot"></span>
+            <div class="step-body">
+              <div class="step-title">Root cause</div>
+              <div class="step-detail">Waiting to start</div>
+            </div>
+            <span class="step-state">pending</span>
+          </li>
+          <li class="step-item" data-step="patch">
+            <span class="step-dot"></span>
+            <div class="step-body">
+              <div class="step-title">Patch</div>
+              <div class="step-detail">Waiting to start</div>
+            </div>
+            <span class="step-state">pending</span>
+          </li>
+          <li class="step-item" data-step="pr_created">
+            <span class="step-dot"></span>
+            <div class="step-body">
+              <div class="step-title">PR created</div>
+              <div class="step-detail">Waiting to start</div>
+            </div>
+            <span class="step-state">pending</span>
+          </li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <div class="card-header-row">
+          <h2>Detected Bug &amp; Pull Request</h2>
+          <span id="pr-status-pill" class="badge badge-idle hidden"></span>
+        </div>
+
+        <div id="bug-empty" class="empty-state">
+          Start a GhostQA run to inspect the detected bug and open Pull Request.
+        </div>
+
+        <div id="bug-card" class="bug-card hidden">
+          <div class="bug-meta">
+            <span id="bug-id" class="code-pill"></span>
+            <span id="bug-file" class="code-pill"></span>
+          </div>
+          <h3 id="bug-title" class="bug-title"></h3>
+          <div id="bug-error" class="bug-error"></div>
+          <p id="bug-summary" class="bug-summary"></p>
+          <div class="bug-steps-wrap">
+            <strong>Reproduction Steps</strong>
+            <ol id="bug-steps" class="bug-steps"></ol>
+          </div>
+        </div>
+
+        <div id="pr-actions" class="pr-actions hidden">
+          <a
+            id="pr-link-btn"
+            class="btn-pr"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Open Pull Request on GitHub &rarr;
+          </a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const runForm = document.getElementById("run-form");
+    const startBtn = document.getElementById("start-run-btn");
+    const runBadge = document.getElementById("run-badge");
+    const errorBanner = document.getElementById("error-banner");
+    const stepListEl = document.getElementById("step-list");
+    const bugEmptyEl = document.getElementById("bug-empty");
+    const bugCardEl = document.getElementById("bug-card");
+    const prActionsEl = document.getElementById("pr-actions");
+    const prLinkBtn = document.getElementById("pr-link-btn");
+    const prStatusPill = document.getElementById("pr-status-pill");
+
+    let pollTimer = null;
+
+    function setRunBadge(state) {
+      runBadge.className = `badge badge-${state}`;
+      runBadge.textContent = state.charAt(0).toUpperCase() + state.slice(1);
+    }
+
+    function renderSteps(steps) {
+      if (!Array.isArray(steps)) return;
+      steps.forEach((step) => {
+        const li = stepListEl.querySelector(`[data-step="${step.key}"]`);
+        if (!li) return;
+        li.className = `step-item state-${step.status}`;
+        li.querySelector(".step-title").textContent = step.label;
+        li.querySelector(".step-detail").textContent = step.detail || "Waiting...";
+        li.querySelector(".step-state").textContent = step.status.replace("_", " ");
+      });
+    }
+
+    function renderBugAndPr(data) {
+      if (data.bug_report) {
+        const b = data.bug_report;
+        bugEmptyEl.classList.add("hidden");
+        bugCardEl.classList.remove("hidden");
+        document.getElementById("bug-id").textContent = b.id || "unknown-id";
+        document.getElementById("bug-file").textContent = b.file_path || "unknown file";
+        document.getElementById("bug-title").textContent = b.title || "Detected Bug";
+        document.getElementById("bug-error").textContent = b.error || "";
+        document.getElementById("bug-summary").textContent = b.markdown_summary || "";
+
+        const stepsOl = document.getElementById("bug-steps");
+        stepsOl.innerHTML = "";
+        (b.steps || []).forEach((s) => {
+          const item = document.createElement("li");
+          item.textContent = s;
+          stepsOl.appendChild(item);
+        });
+      } else {
+        bugCardEl.classList.add("hidden");
+        bugEmptyEl.classList.remove("hidden");
+      }
+
+      if (data.pr_url) {
+        prActionsEl.classList.remove("hidden");
+        prLinkBtn.href = data.pr_url;
+        if (data.pr_status) {
+          prStatusPill.classList.remove("hidden");
+          prStatusPill.className = "badge badge-completed";
+          prStatusPill.textContent = `PR: ${data.pr_status}`;
+        }
+      } else {
+        prActionsEl.classList.add("hidden");
+        prStatusPill.classList.add("hidden");
+      }
+    }
+
+    function renderStatus(data) {
+      setRunBadge(data.run_state || "idle");
+      renderSteps(data.steps);
+      renderBugAndPr(data);
+
+      if (data.error_message) {
+        errorBanner.textContent = data.error_message;
+        errorBanner.classList.remove("hidden");
+      } else {
+        errorBanner.classList.add("hidden");
+      }
+
+      const isRunning = data.run_state === "running";
+      startBtn.disabled = isRunning;
+      startBtn.textContent = isRunning ? "Running..." : "Start Run";
+
+      if (!isRunning && pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    async function fetchStatus() {
+      const res = await fetch("/status");
+      if (!res.ok) return;
+      const data = await res.json();
+      renderStatus(data);
+    }
+
+    runForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errorBanner.classList.add("hidden");
+
+      const payload = {
+        app_url: document.getElementById("app-url").value.trim(),
+        repo: document.getElementById("repo").value.trim(),
+        simulate: document.getElementById("simulate-toggle").checked,
+      };
+
+      const res = await fetch("/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        errorBanner.textContent = data.error || "Failed to start run";
+        errorBanner.classList.remove("hidden");
+        return;
+      }
+
+      if (data.status) {
+        renderStatus(data.status);
+      }
+      if (!pollTimer) {
+        pollTimer = setInterval(fetchStatus, 400);
+      }
+    });
+
+    fetchStatus();
+  </script>
+</body>
+</html>
